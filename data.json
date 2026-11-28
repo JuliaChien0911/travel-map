@@ -589,6 +589,23 @@
    "closed": [],
    "note": "",
    "addr": "404臺中市北區建興里學士路194號"
+  },
+  {
+   "id": "sdlglko06",
+   "tripId": "put4f0fmb",
+   "name": "東北季風 咖啡",
+   "nameLocal": "",
+   "lat": 24.0586368,
+   "lng": 120.4316408,
+   "address": "中山路, 順興里, 鹿港鎮, 彰化縣, 50563, 臺灣",
+   "tags": [
+    "food"
+   ],
+   "hours": null,
+   "hoursText": "",
+   "closed": [],
+   "note": "",
+   "addr": "505024彰化縣鹿港鎮泰興里中山路144號"
   }
  ]
 }
