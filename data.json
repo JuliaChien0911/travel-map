@@ -645,6 +645,23 @@
    "closed": [],
    "note": "",
    "addr": "505024彰化縣鹿港鎮泰興里中山路144號"
+  },
+  {
+   "id": "q8pol0tmu",
+   "tripId": "l94kmahdz",
+   "name": "布泰象",
+   "nameLocal": "",
+   "lat": 22.992524,
+   "lng": 120.2009277,
+   "address": "永福路二段, 南美里, 中西區, 大港寮, 臺南市, 700, 臺灣",
+   "tags": [
+    "food"
+   ],
+   "hours": null,
+   "hoursText": "",
+   "closed": [],
+   "note": "",
+   "addr": "700臺南市中西區南美里永福路二段43號"
   }
  ]
 }
