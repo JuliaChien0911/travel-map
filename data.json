@@ -726,6 +726,23 @@
    "closed": [],
    "note": "",
    "addr": "700臺南市中西區南美里永福路二段43號"
+  },
+  {
+   "id": "f38vghkj0",
+   "tripId": "6mpob8ib4",
+   "name": "富米家",
+   "nameLocal": "",
+   "lat": 24.1513063,
+   "lng": 120.6720569,
+   "address": "西屯路一段, 民龍里, 西區, 臺中市, 403, 臺灣",
+   "tags": [
+    "food"
+   ],
+   "hours": null,
+   "hoursText": "",
+   "closed": [],
+   "note": "",
+   "addr": "403臺中市西區民龍里西屯路一段125號"
   }
  ]
 }
