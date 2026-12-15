@@ -808,6 +808,24 @@
    "closed": [],
    "note": "",
    "addr": "403臺中市西區民龍里西屯路一段125號"
+  },
+  {
+   "id": "kuy8hillf",
+   "tripId": "46bf6ktki",
+   "name": "小鎮手工蛋糕",
+   "nameLocal": "",
+   "lat": null,
+   "lng": null,
+   "address": "",
+   "tags": [
+    "food"
+   ],
+   "hours": null,
+   "hoursText": "",
+   "closed": [],
+   "note": "",
+   "addr": "105臺北市松山區復盛里市民大道五段175號",
+   "pending": true
   }
  ]
 }
