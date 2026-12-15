@@ -821,16 +821,8 @@
     "food",
     "cafe"
    ],
-   "hours": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
-   ],
-   "hoursText": "營業時間：1330~2000（周日公休）",
+   "hours": null,
+   "hoursText": "",
    "closed": [
     0
    ],
