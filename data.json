@@ -818,10 +818,19 @@
    "lng": null,
    "address": "",
    "tags": [
-    "food"
+    "food",
+    "cafe"
    ],
-   "hours": null,
-   "hoursText": "",
+   "hours": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ],
+   "hoursText": "營業時間：1330~2000（周日公休）",
    "closed": [],
    "note": "",
    "addr": "105臺北市松山區復盛里市民大道五段175號",
