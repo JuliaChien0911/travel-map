@@ -866,6 +866,24 @@
    ],
    "note": "",
    "addr": "105臺北市松山區復盛里市民大道五段175號"
+  },
+  {
+   "id": "40w5lnnv8",
+   "tripId": "l94kmahdz",
+   "name": "日落之後",
+   "nameLocal": "",
+   "lat": null,
+   "lng": null,
+   "address": "",
+   "tags": [
+    "food"
+   ],
+   "hours": null,
+   "hoursText": "",
+   "closed": [],
+   "note": "",
+   "addr": "704臺南市北區北華街170巷4之20號",
+   "pending": true
   }
  ]
 }
