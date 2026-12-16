@@ -872,9 +872,9 @@
    "tripId": "l94kmahdz",
    "name": "日落之後",
    "nameLocal": "",
-   "lat": null,
-   "lng": null,
-   "address": "",
+   "lat": 23.0013854,
+   "lng": 120.2053344,
+   "address": "北華街170巷, 北華里, 北區, 三份仔, 臺南市, 704, 臺灣",
    "tags": [
     "food"
    ],
@@ -882,8 +882,7 @@
    "hoursText": "",
    "closed": [],
    "note": "",
-   "addr": "704臺南市北區北華街170巷4之20號",
-   "pending": true
+   "addr": "704臺南市北區北華街170巷4之20號"
   }
  ]
 }
