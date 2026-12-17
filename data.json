@@ -1102,6 +1102,24 @@
    "closed": [],
    "note": "",
    "addr": "406臺中市北屯區廍子里祥順東路二段77號"
+  },
+  {
+   "id": "3dwcara14",
+   "tripId": "6mpob8ib4",
+   "name": "有魚日常",
+   "nameLocal": "",
+   "lat": null,
+   "lng": null,
+   "address": "",
+   "tags": [
+    "food"
+   ],
+   "hours": null,
+   "hoursText": "",
+   "closed": [],
+   "note": "",
+   "addr": "40679臺中市北屯區仁和里敦和一街68號",
+   "pending": true
   }
  ]
 }
