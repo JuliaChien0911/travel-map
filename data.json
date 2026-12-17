@@ -1020,6 +1020,23 @@
    "closed": [],
    "note": "",
    "addr": "407臺中市西屯區西墩里黎明路三段537號"
+  },
+  {
+   "id": "fgb6oaz5z",
+   "tripId": "6mpob8ib4",
+   "name": "禾作Hezuo",
+   "nameLocal": "",
+   "lat": 24.1851056,
+   "lng": 120.7070051,
+   "address": "敦富二街, 臺中市捷運文心北屯線機廠及車站區段徵收, 舊社里, 北屯區, 臺中市, 406, 臺灣",
+   "tags": [
+    "food"
+   ],
+   "hours": null,
+   "hoursText": "",
+   "closed": [],
+   "note": "",
+   "addr": "406臺中市北屯區舊社里敦富二街93號"
   }
  ]
 }
