@@ -243,6 +243,7 @@ function thumbOf(p) {
   const e = kd && kd.emoji !== '🏷️' ? kd.emoji : lt?.emoji || '📍';
   return `<div class="thumb ${lt?.id === 'shop' ? 'shop' : 'food'}">${e}</div>`;
 }
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u.trim() : '';
 function card({ p, d, st, m }) {
   const open = S.expanded === p.id;
   const kinds = p.tags.map(tagOf).filter(x => x && x.group === 'kind'), lt = p.tags.map(tagOf).find(x => x?.group === 'list');
@@ -267,6 +268,7 @@ function card({ p, d, st, m }) {
       ${p.addr || p.address ? `<p>📍 ${esc(p.addr || p.address)}</p>` : ''}
       ${p.hours ? `<p>🕒 ${summarize(p.hours).map(esc).join('<br>')}</p>` : '<p class="muted">🕒 未填營業時間</p>'}
       ${p.gmapsUrl ? `<p><a href="${esc(p.gmapsUrl)}" target="_blank" rel="noopener">在 Google 地圖查看評論 ↗</a></p>` : ''}
+      ${safeUrl(p.site) ? `<p><a href="${esc(safeUrl(p.site))}" target="_blank" rel="noopener">🌐 官網 ↗</a></p>` : ''}
       <div class="r3"><button class="btn heart ${m.want ? 'on' : ''}" data-act="want">${m.want ? '❤️ 想去' : '♡ 想去'}</button>
         ${S.edit ? `<button class="btn" data-act="place-edit">${IC.edit} 編輯</button>` : ''}</div>
     </div>` : ''}
@@ -448,6 +450,7 @@ function placeForm() {
   ${F.more ? `
   <label>地址（導航用「店名＋地址」找店）<input data-f="addr" value="${esc(F.addr)}" placeholder="例：台南市北區海安路三段926號"></label>
   <label>當地名稱（選填）<input data-f="nameLocal" value="${esc(F.nameLocal)}"></label>
+  <label>官網（選填）<input data-f="site" value="${esc(F.site || '')}" placeholder="https://…" autocapitalize="off"></label>
   <div class="lab">其他定位方式</div>
   <div class="row"><button class="btn" data-act="loc-gps">用目前位置</button><button class="btn" data-act="loc-map">地圖點選</button></div>
   <div class="row"><input data-f="gurl" placeholder="貼上座標／Google 地圖連結" value="${esc(F.gurl || '')}"><button class="btn" data-act="loc-url">解析</button></div>
@@ -564,12 +567,12 @@ const H = {
   // 店家
   'place-new': () => {
     const o = originPt();
-    openSheet('place', { name: '', nameLocal: '', addr: '', lat: null, lng: null, address: '', list: S.list !== 'all' ? S.list : 'food', kinds: [], hoursText: '', closed: [], note: '', gmapsUrl: '', q: '', near: o });
+    openSheet('place', { name: '', nameLocal: '', addr: '', lat: null, lng: null, address: '', list: S.list !== 'all' ? S.list : 'food', kinds: [], hoursText: '', closed: [], note: '', gmapsUrl: '', site: '', q: '', near: o });
   },
   'place-edit': (el, id) => {
     const p = placeOf(id), lt = p.tags.find(i => tagOf(i)?.group === 'list');
     openSheet('place', { id, name: p.name, nameLocal: p.nameLocal || '', addr: p.addr || '', lat: p.lat, lng: p.lng, address: p.address || '', list: lt || 'food',
-      srcUrl: p.srcUrl || '', kinds: p.tags.filter(i => tagOf(i)?.group === 'kind'), hoursText: p.hoursText || (p.hours ? summarize(p.hours).join('\n') : ''), closed: p.closed || [], note: p.note || '', gmapsUrl: p.gmapsUrl || '', more: p.lat != null, q: p.lat == null ? (p.addr || (p.name !== '（待命名）' ? p.name : '')) : '' });
+      srcUrl: p.srcUrl || '', kinds: p.tags.filter(i => tagOf(i)?.group === 'kind'), hoursText: p.hoursText || (p.hours ? summarize(p.hours).join('\n') : ''), closed: p.closed || [], note: p.note || '', gmapsUrl: p.gmapsUrl || '', site: p.site || '', more: p.lat != null, q: p.lat == null ? (p.addr || (p.name !== '（待命名）' ? p.name : '')) : '' });
   },
   'f-list': (el) => { S.sheet.F.list = el.dataset.v; renderSheet(); },
   'f-pkind': (el) => { const k = S.sheet.F.kinds, v = el.dataset.v; const i = k.indexOf(v); i < 0 ? k.push(v) : k.splice(i, 1); renderSheet(); },
@@ -591,7 +594,7 @@ const H = {
     if (F.hoursText.trim() && !hours) return toast('營業時間格式看不懂，請修正或清空');
     const base = F.id ? placeOf(F.id) : { id: uid(), tripId: S.tripId };
     Object.assign(base, { name: F.name.trim(), nameLocal: F.nameLocal.trim(), lat: F.lat, lng: F.lng, address: F.address, tags: [F.list, ...F.kinds],
-      hours, hoursText: F.hoursText.trim(), closed: F.closed.slice(), note: F.note.trim(), tripId: base.tripId || S.tripId, addr: (F.addr || '').trim() || undefined, gmapsUrl: F.gmapsUrl || undefined, srcUrl: F.srcUrl || undefined });
+      hours, hoursText: F.hoursText.trim(), closed: F.closed.slice(), note: F.note.trim(), tripId: base.tripId || S.tripId, addr: (F.addr || '').trim() || undefined, gmapsUrl: F.gmapsUrl || undefined, srcUrl: F.srcUrl || undefined, site: safeUrl(F.site) || undefined });
     delete base.sample; delete base.pending;
     if (F.lat == null) { base.lat = null; base.lng = null; base.pending = true; }
     if (!F.id) S.data.places.push(base);
