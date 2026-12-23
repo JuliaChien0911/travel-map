@@ -41,10 +41,24 @@ function biasPt() {
   if (ps.length) return { lat: ps.reduce((a, p) => a + p.lat, 0) / ps.length, lng: ps.reduce((a, p) => a + p.lng, 0) / ps.length };
   return originPt();
 }
+// 人離這個城市的店都超過 50 公里，就當作「還沒到」
+function farFrom(t, g) { const ps = S.data.places.filter(p => p.tripId === t.id && p.lat != null); return ps.length > 0 && Math.min(...ps.map(p => dist(g, p))) > 50000; }
+// 到了哪個城市就自動切過去（最近的店在 30 公里內）
+function autoTrip() {
+  if (!S.gps) return false; const t = trip(); if (t && !farFrom(t, S.gps)) return false;
+  let best = null, bd = 30000;
+  for (const x of S.data.trips) for (const p of S.data.places) if (p.tripId === x.id && p.lat != null) { const d = dist(S.gps, p); if (d < bd) { bd = d; best = x; } }
+  if (!best || best.id === S.tripId) return false;
+  S.tripId = best.id; S.list = 'all'; S.kinds.clear(); saveUi(); toast(`偵測到你在${best.name}，已切換`); return true;
+}
 function originPt() {
   const o = S.origin, t = trip();
   if (!o || !t) return null;
-  if (o.type === 'gps') return S.gps ? { ...S.gps, label: '我的位置' } : null;
+  if (o.type === 'gps') {
+    if (!S.gps) { const a0 = t.anchors[0]; return a0 ? { lat: a0.lat, lng: a0.lng, label: a0.name, fallback: true } : null; }
+    if (farFrom(t, S.gps)) { const a0 = t.anchors[0]; return a0 ? { lat: a0.lat, lng: a0.lng, label: a0.name, away: true } : null; }
+    return { ...S.gps, label: '你現在的位置', here: true };
+  }
   const a = t.anchors.find(x => x.id === o.id);
   return a ? { lat: a.lat, lng: a.lng, label: a.name } : null;
 }
@@ -55,9 +69,9 @@ function locate(cb) {
   S.gpsMsg = '定位中…'; render();
   navigator.geolocation.getCurrentPosition(pos => {
     S.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() };
-    S.gpsMsg = ''; cb ? cb() : render();
+    S.gpsMsg = ''; if (S.autoTrip) { S.autoTrip = false; autoTrip(); } cb ? cb() : render();
   }, err => {
-    S.gpsMsg = err.code === 1 ? '定位被拒絕：到 iPhone 設定 → 隱私 → 定位服務允許 Safari / 本 App' : '定位失敗，改用基地點';
+    S.gpsMsg = err.code === 1 ? '定位被拒絕：到 iPhone 設定 → 隱私 → 定位服務允許 Safari / 本 App' : '定位失敗，先用飯店算距離';
     render();
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
@@ -98,6 +112,21 @@ const CAT = (mood = 'happy') => `<svg class="cat" viewBox="0 0 120 110" aria-hid
 </svg>`;
 const PAW = '<svg class="paw" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="5" ry="4.2"/><circle cx="5.5" cy="10" r="2.3"/><circle cx="9.5" cy="5.8" r="2.3"/><circle cx="14.5" cy="5.8" r="2.3"/><circle cx="18.5" cy="10" r="2.3"/></svg>';
 const far = d => d > 2500 ? `${fmtDist(d)}・要搭車` : `${fmtDist(d)}・走 ${walkMin(d)} 分`;
+// 最上面一張：離你最近的「想去」，沒有想去就給最近有開的
+function bestHtml(o, now) {
+  if (!o) return '';
+  const t = trip(), ps = S.data.places.filter(p => p.tripId === t.id && p.lat != null).map(p => ({ p, d: dist(o, p), st: statusOf(p.hours, now), m: mark(p) }));
+  const isOpen = x => x.st.state === 'open' || x.st.state === 'closing';
+  const byD = (a, b) => a.d - b.d;
+  const want = ps.filter(x => x.m.want && !x.m.visited).sort(byD), wantOpen = want.filter(isOpen);
+  const x = wantOpen[0] || want[0] || ps.filter(isOpen).sort(byD)[0]; if (!x) return '';
+  const lab = x.m.want ? (isOpen(x) ? '離你最近、你想去、現在有開' : '離你最近、你想去的') : '離你最近、現在有開';
+  return `<section class="best ${x.m.want ? 'w' : ''}" data-id="${x.p.id}">
+    <p class="bl">${x.m.want ? '❤️' : '🟢'} ${lab}</p>
+    <div class="bm" data-act="detail">${thumbOf(x.p)}<div><h3>${esc(x.p.name)}</h3><p class="meta">${esc(far(x.d))}</p><span class="st ${x.st.state}"><i></i>${esc(x.st.text)}</span></div></div>
+    <a class="go" href="${navUrl(x.p)}" target="_blank" rel="noopener">${IC.nav}<small>導航</small></a>
+  </section>`;
+}
 const greet = () => { const h = new Date().getHours(); return h < 10 ? '早安' : h < 14 ? '午安' : h < 18 ? '下午好' : '晚安'; };
 const meal = () => { const h = new Date().getHours(); return h < 10 ? '早餐' : h < 15 ? '午餐' : h < 17 ? '點心' : h < 22 ? '晚餐' : '宵夜'; };
 function daysTo(s) {
@@ -134,37 +163,37 @@ function render() {
   <header class="top">
     ${CAT()}
     <div class="hello">
-      <p class="hi">${greet()}，Julia！${tab === 'home' ? `${meal()}吃什麼？` : ''}</p>
-      <button class="orig" data-act="origin">📍 從<b>${esc(S.gpsMsg || oLabel)}</b>出發 ▾</button>
+      <p class="hi">${greet()}，Julia！</p>
+      <button class="orig ${o?.here ? 'here' : ''}" data-act="origin">${S.gpsMsg ? esc(S.gpsMsg) : o?.here ? '📡 已用你現在的位置排遠近' : o?.away ? `🏨 你還不在這裡，先從${esc(o.label)}算` : o ? `🏨 從${esc(o.label)}算遠近` : '📍 點這裡開定位'} ▾</button>
     </div>
+    ${S.origin?.type === 'gps' ? `<button class="icon-btn" data-act="regps" aria-label="重新定位">${IC.locate}</button>` : ''}
     <button class="icon-btn" data-act="settings" aria-label="設定">${IC.gear}</button>
   </header>
   <nav class="trips">${S.data.trips.map(x => {
     const n = S.data.places.filter(p => p.tripId === x.id && p.lat != null).length;
-    return `<button class="trip ${x.id === t.id ? 'on' : ''}" data-act="trip-pick" data-v="${x.id}"><span>${tripEmoji(x)}</span><b>${esc(x.name)}</b><small>${n} 間</small></button>`;
+    return `<button class="trip ${x.id === t.id ? 'on' : ''}" data-act="trip-pick" data-v="${x.id}"><span>${tripEmoji(x)}</span><b>${esc(x.name)}</b><small>${n} 間${x.id === t.id && dl != null && dl > 0 ? `・${dl} 天後出發` : ''}</small></button>`;
   }).join('')}${S.edit ? '<button class="trip add" data-act="trip-new"><span>＋</span><b>新城市</b></button>' : ''}</nav>
+  ${tab !== 'home' ? '' : bestHtml(o, now)}
   ${tab === 'fav' ? '' : `
-  ${tab !== 'home' ? '' : `<section class="dash">
-    <button class="tile t-open ${S.openOnly ? 'on' : ''}" data-act="t-open"><small>現在有開</small><b>${nOpen}<i>間</i></b><em>當地 ${hh}</em></button>
-    <button class="tile t-want ${S.visit === 'want' ? 'on' : ''}" data-act="t-want"><small>想去</small><b>${nWant}<i>間</i></b><em>吃過 ${nDone} 間</em></button>
-    <button class="tile t-spin" data-act="spin"><small>不知道吃什麼？</small><b class="dice">🎲</b><em>幫我選一間</em></button>
-    ${dl != null && dl >= 0 ? `<div class="tile t-cd"><small>${dl === 0 ? '就是今天！' : '出發倒數'}</small><b>${dl === 0 ? '🎉' : dl}${dl ? '<i>天</i>' : ''}</b><em>${esc(t.start.replace(/^\d+-0?(\d+)-0?(\d+)$/, '$1/$2'))} 出發</em></div>` : ''}
-  </section>`}
-  <div class="search">${IC.search}<input id="hq" type="search" placeholder="找店名，例如：拉麵" value="${esc(S.q || '')}" autocomplete="off">
-    <button class="filt ${extra ? 'on' : ''}" data-act="filter" aria-label="更多篩選">${IC.filter}${extra ? `<i>${extra}</i>` : ''}</button></div>
+  <div class="quick">
+    <button class="q q-want ${S.visit === 'want' ? 'on' : ''}" data-act="want-only">❤️ 只看想去 <b>${nWant}</b></button>
+    <button class="q q-open ${S.openOnly ? 'on' : ''}" data-act="t-open">🟢 只看有開 <b>${nOpen}</b></button>
+    <button class="q q-spin" data-act="spin">🐾 幫我挑</button>
+  </div>
   <nav class="kinds">
     <button class="${pick === 'all' ? 'on' : ''}" data-act="k-pick" data-v="all"><span>✨</span><small>全部</small></button>
     ${[...lists, ...kinds].map(k => `<button class="${pick === k.id ? 'on' : ''}" data-act="k-pick" data-v="${k.id}"><span>${k.emoji}</span><small>${esc(k.label)}</small></button>`).join('')}
   </nav>
-  ${S.openOnly || S.visit !== 'all' || S.radius ? `<div class="chips">
-    ${S.openOnly ? '<button class="chip act" data-act="rm-open">只看有開的 ✕</button>' : ''}
-    ${S.visit !== 'all' ? `<button class="chip act" data-act="rm-visit">${VISIT[S.visit]} ✕</button>` : ''}
+  <div class="search">${IC.search}<input id="hq" type="search" placeholder="找店名" value="${esc(S.q || '')}" autocomplete="off">
+    <button class="filt ${extra ? 'on' : ''}" data-act="filter" aria-label="更多篩選">${IC.filter}${extra ? `<i>${extra}</i>` : ''}</button></div>
+  ${S.visit !== 'all' && S.visit !== 'want' || S.radius ? `<div class="chips">
+    ${S.visit !== 'all' && S.visit !== 'want' ? `<button class="chip act" data-act="rm-visit">${VISIT[S.visit]} ✕</button>` : ''}
     ${S.radius ? `<button class="chip act" data-act="rm-rad">${fmtDist(S.radius)} 內 ✕</button>` : ''}
   </div>` : ''}`}
   <main>
     ${tab === 'fav' ? favHtml() : `
     ${S.pendingView ? '' : `<div id="map" class="${tab === 'map' ? 'big' : 'mini'}"></div>`}
-    <div class="sec"><h2>${PAW}${S.pendingView ? '待整理' : (o ? '離你最近' : '店家')} <small id="cnt">${S.pendingView ? pend.length : list.length} 間</small></h2>
+    <div class="sec"><h2>${PAW}${S.pendingView ? '待整理' : (o ? '由近到遠' : '店家')} <small id="cnt">${S.pendingView ? pend.length : list.length} 間</small></h2>
       ${S.edit ? `<button class="chip ${S.pendingView ? 'on' : ''}" data-act="pend">📥 待整理 ${pend.length}</button>` : ''}</div>
     <div class="cards" id="cards">${S.pendingView ? (pend.map(pcard).join('') || '<p class="muted pad">沒有待整理的店。</p>') : cardsHtml(list, t)}</div>`}
   </main>
@@ -194,6 +223,7 @@ const IC = {
   filter: svg('<path d="M4 6h16M7 12h10M10 18h4"/>'),
   home: svg('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>'),
   map: svg('<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/>'),
+  locate: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
   heart: svg('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),
   bookmark: svg('<path d="M6 3h12v18l-6-4-6 4z"/>'),
   nav: svg('<path d="M3 11 21 3l-8 18-2-8z"/>'),
@@ -286,11 +316,11 @@ const safeUrl = u => /^https?:\/\//i.test(u || '') ? u.trim() : '';
 function card({ p, d, st, m }) {
   const kinds = p.tags.map(tagOf).filter(x => x && x.group === 'kind'), lt = p.tags.map(tagOf).find(x => x?.group === 'list');
   const meta = [kinds.map(x => x.label).join('・') || lt?.label, d != null ? far(d) : ''].filter(Boolean).join('　');
-  return `<article class="card ${m.visited ? 'done' : ''}" data-id="${p.id}">
+  return `<article class="card ${m.visited ? 'done' : ''} ${m.want ? 'want' : ''}" data-id="${p.id}">
     <div class="crow" data-act="detail">
       ${thumbOf(p)}
       <div class="cinfo">
-        <h3>${esc(p.name)}${m.want ? ' <span class="wh">❤</span>' : ''}${m.visited ? ' <span class="ok">✓ 吃過</span>' : ''}</h3>
+        <h3>${esc(p.name)}${m.want ? ' <span class="wt">❤ 想去</span>' : ''}${m.visited ? ' <span class="ok">✓ 吃過</span>' : ''}</h3>
         <p class="meta">${esc(meta)}</p>
         <span class="st ${st.state}"><i></i>${esc(st.text)}</span>
       </div>
@@ -334,25 +364,22 @@ function spinSheet() {
   const F = S.sheet.F, p = F.id && placeOf(F.id);
   if (!p) return `<div class="spin">${CAT('wow')}<h2>這裡還沒有店可以選</h2><p class="muted">放寬篩選，或換個城市看看。</p></div><button class="btn wide" data-act="close">關閉</button>`;
   const t = trip(), st = statusOf(p.hours, nowInTz(t.tz)), o = originPt(), d = o ? dist(o, p) : null;
-  return `<div class="spin ${F.rolling ? 'rolling' : ''}">${CAT(F.rolling ? 'happy' : 'wow')}
-    <p class="muted">${F.rolling ? '小貓想一下…' : '就決定是你了！'}</p>
+  const m = mark(p), why = [st.state === 'open' || st.state === 'closing' ? '現在有開' : '', m.want ? '你想去的' : '', F.i === 0 ? '離你近' : `第 ${F.i + 1} 個推薦`].filter(Boolean).join('、');
+  return `<div class="spin">${CAT('wow')}
+    <p class="muted">${esc(why)}，就去這間吧！</p>
     <div class="pickcard">${thumbOf(p)}<div><h2>${esc(p.name)}</h2><p class="st ${st.state}"><i></i>${esc(st.text)}</p>${d != null ? `<p class="muted">${far(d)}</p>` : ''}</div></div></div>
-  ${F.rolling ? '' : `<a class="btn pri wide big" href="${navUrl(p)}" target="_blank" rel="noopener">${IC.nav} 就去這間</a>
-  <div class="two"><button class="btn big" data-act="spin">🎲 再選一次</button><button class="btn big" data-act="detail" data-pid="${p.id}">看詳細</button></div>`}`;
+  ${`<a class="btn pri wide big" href="${navUrl(p)}" target="_blank" rel="noopener">${IC.nav} 就去這間</a>
+  <div class="two"><button class="btn big" data-act="spin-next">${F.n > 1 ? '換下一間' : '只有這間'}</button><button class="btn big" data-act="detail" data-pid="${p.id}">看詳細</button></div>`}`;
 }
-function doSpin() {
-  const list = filtered(originPt()); if (!list.length) return openSheet('spin', {});
-  const open = list.filter(x => x.st.state === 'open' || x.st.state === 'closing'), pool = open.length ? open : list;
-  const final = pool[Math.floor(Math.random() * pool.length)].p.id;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce || pool.length < 2) return openSheet('spin', { id: final });
-  let i = 0; openSheet('spin', { id: pool[0].p.id, rolling: true });
-  const tick = () => {
-    if (!S.sheet || S.sheet.type !== 'spin') return;
-    if (++i >= 9) { S.sheet.F = { id: final }; return renderSheet(); }
-    S.sheet.F.id = pool[i % pool.length].p.id; renderSheet(); setTimeout(tick, 90 + i * 25);
-  };
-  setTimeout(tick, 90);
+// 幫我選：現在有開、離你近的優先；想去的店算你「近一點」（距離打六折），按「換一間」就給下一間
+function ranked() {
+  const list = filtered(originPt()); const open = list.filter(x => x.st.state === 'open' || x.st.state === 'closing'), pool = open.length ? open : list;
+  return pool.map(x => ({ id: x.p.id, s: (x.d ?? 0) * (x.m.want ? 0.6 : 1) + (x.m.visited ? 1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.id);
+}
+function doSpin(next) {
+  const r = ranked(); if (!r.length) return openSheet('spin', {});
+  const i = next && S.sheet?.type === 'spin' ? ((S.sheet.F.i || 0) + 1) % r.length : 0;
+  openSheet('spin', { id: r[i], i, n: r.length });
 }
 
 const VISIT = { all: '全部', unvisited: '還沒去過', visited: '已去過', want: '❤️ 想去' };
@@ -604,7 +631,9 @@ const H = {
   'rm-rad': () => { S.radius = 0; saveUi(); render(); },
   want: (el, id) => { const p = placeOf(el.dataset.pid || id), m = mark(p); setMark(p, { want: !m.want }); render(); if (S.sheet) renderSheet(); toast(m.want ? '已取消想去' : '❤️ 加到想去了'); },
   detail: (el, id) => openSheet('detail', { id: el.dataset.pid || id }),
-  spin: () => doSpin(),
+  spin: () => doSpin(false),
+  'spin-next': () => doSpin(true),
+  'want-only': () => { S.visit = S.visit === 'want' ? 'all' : 'want'; render(); },
   't-open': () => { S.openOnly = !S.openOnly; render(); },
   't-want': () => { S.visit = S.visit === 'want' ? 'all' : 'want'; render(); },
   'k-pick': (el) => { const v = el.dataset.v, tg = tagOf(v); S.kinds.clear(); S.list = 'all'; if (v !== 'all') { if (tg?.group === 'list') S.list = v; else S.kinds.add(v); } render(); },
@@ -778,7 +807,7 @@ const H = {
   }
 };
 
-function defaultOrigin() { const t = trip(); return t?.anchors[0] ? { type: 'anchor', id: t.anchors[0].id } : { type: 'gps' }; }
+function defaultOrigin() { return { type: 'gps' }; }   // 預設用定位；定位不到或人不在這個城市才用飯店
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT') return;
@@ -827,7 +856,8 @@ async function boot() {
   await reload();
   if (!S.data.trips.some(t => t.id === S.tripId)) S.tripId = S.data.trips[0]?.id || null;
   S.edit = store.hasToken() && !editOff && !S.loadErr;
-  if (!originPt() && S.origin?.type !== 'gps') S.origin = defaultOrigin();
+  if (store.PREVIEW || (!originPt() && S.origin?.type !== 'gps')) S.origin = defaultOrigin();
+  S.autoTrip = true;
   render();
   if (S.loadErr) toast(S.loadErr);
   if (S.origin?.type === 'gps') locate();
