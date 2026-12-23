@@ -1,5 +1,6 @@
 // 資料讀寫：一般使用者讀 data.json；編輯者用 GitHub Token 直接讀寫同一個 repo 的 data.json
 const K = { cfg: 'tm.cfg', cache: 'tm.cache' };
+export const PREVIEW = false;
 export const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 export const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 容量滿或無痕模式 */ } };
 
