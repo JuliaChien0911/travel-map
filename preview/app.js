@@ -192,7 +192,7 @@ function render() {
   </div>` : ''}`}
   <main>
     ${tab === 'fav' ? favHtml() : `
-    ${S.pendingView ? '' : `<div id="map" class="${tab === 'map' ? 'big' : 'mini'}"></div>`}
+    ${S.pendingView || tab !== 'map' ? '' : '<div id="map" class="big"></div>'}
     <div class="sec"><h2>${PAW}${S.pendingView ? '待整理' : (o ? '由近到遠' : '店家')} <small id="cnt">${S.pendingView ? pend.length : list.length} 間</small></h2>
       ${S.edit ? `<button class="chip ${S.pendingView ? 'on' : ''}" data-act="pend">📥 待整理 ${pend.length}</button>` : ''}</div>
     <div class="cards" id="cards">${S.pendingView ? (pend.map(pcard).join('') || '<p class="muted pad">沒有待整理的店。</p>') : cardsHtml(list, t)}</div>`}
