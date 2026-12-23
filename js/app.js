@@ -168,7 +168,7 @@ function render() {
     ${S.origin?.type === 'gps' ? `<button class="icon-btn" data-act="regps" aria-label="重新定位">${IC.locate}</button>` : ''}
     <button class="icon-btn" data-act="settings" aria-label="設定">${IC.gear}</button>
   </header>
-  <nav class="trips">${S.data.trips.map(x => {
+  <nav class="trips"><button class="trip find" data-act="trips"><span>🔍</span><b>找城市</b><small>共 ${S.data.trips.length} 個</small></button>${S.data.trips.map(x => {
     const n = S.data.places.filter(p => p.tripId === x.id && p.lat != null).length;
     return `<button class="trip ${x.id === t.id ? 'on' : ''}" data-act="trip-pick" data-v="${x.id}"><span>${tripEmoji(x)}</span><b>${esc(x.name)}</b><small>${n} 間${x.id === t.id && dl != null && dl > 0 ? `・${dl} 天後出發` : ''}</small></button>`;
   }).join('')}${S.edit ? '<button class="trip add" data-act="trip-new"><span>＋</span><b>新城市</b></button>' : ''}</nav>
@@ -201,6 +201,7 @@ function render() {
     <button class="${tab === 'fav' ? 'on' : ''}" data-act="view" data-v="fav">${IC.heart}<small>我的收藏</small></button>
   </nav>
   ${S.edit ? '<button class="fab fab2" data-act="quick-new" aria-label="快速收藏">⚡</button><button class="fab" data-act="place-new" aria-label="新增店家">＋</button>' : ''}`;
+  { const tr = root.querySelector('.trips'), on = tr?.querySelector('.trip.on'); if (on) tr.scrollLeft = Math.max(0, on.offsetLeft - tr.offsetLeft - 90); }
   if (tab !== 'fav' && !S.pendingView) drawMap(list, o);
 }
 function cardsHtml(list, t) {
@@ -485,13 +486,14 @@ function helpSheet() {
 }
 
 function tripsSheet() {
-  return `<h2>選擇旅程</h2>
-  ${S.data.trips.map(t => {
+  return `<h2>要看哪個城市？</h2>
+  <div class="search in">${IC.search}<input id="tq" type="search" placeholder="打城市名字，例如：台中" autocomplete="off"></div>
+  <div id="tlist">${S.data.trips.map(t => {
     const ps = S.data.places.filter(p => p.tripId === t.id && p.lat != null);
     const near = S.gps && ps.length ? Math.min(...ps.map(p => dist(S.gps, p))) : null;
-    return `<button class="opt ${t.id === S.tripId ? 'on' : ''}" data-act="trip-pick" data-v="${t.id}">📁 <span>${esc(t.name)}<small>${ps.length} 間${near != null ? `・離你最近 ${fmtDist(near)}` : ''}</small></span></button>`;
-  }).join('')}
-  ${S.edit ? '<button class="opt add" data-act="trip-new">＋ 新旅程</button><button class="opt add" data-act="trip-edit">✎ 修改目前旅程</button>' : ''}
+    return `<button class="opt ${t.id === S.tripId ? 'on' : ''}" data-act="trip-pick" data-v="${t.id}" data-n="${esc(t.name.toLowerCase())}">${tripEmoji(t)} <span>${esc(t.name)}<small>${ps.length} 間${near != null ? `・離你 ${fmtDist(near)}` : ''}</small></span>${t.id === S.tripId ? '<b>現在</b>' : ''}</button>`;
+  }).join('')}<p id="tnone" class="muted pad" hidden>找不到這個城市</p></div>
+  ${S.edit ? '<button class="opt add" data-act="trip-new">＋ 新城市</button><button class="opt add" data-act="trip-edit">✎ 修改目前城市</button>' : ''}
   <button class="btn wide" data-act="close">關閉</button>`;
 }
 
@@ -810,6 +812,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'hq') { S.q = e.target.value; refreshCards(); return; }
+  if (e.target.id === 'tq') {
+    const q = e.target.value.trim().toLowerCase().replace(/臺/g, '台'); let n = 0;
+    document.querySelectorAll('#tlist .opt').forEach(b => { const ok = !q || b.dataset.n.replace(/臺/g, '台').includes(q); b.hidden = !ok; if (ok) n++; });
+    const no = $('#tnone'); if (no) no.hidden = n > 0; return;
+  }
   const el = e.target; if (!el.dataset.f || !S.sheet) return;
   S.sheet.F[el.dataset.f] = el.value;
   if (el.dataset.f === 'hoursText') { const hp = $('#hp'); if (hp) hp.innerHTML = hoursPreview(S.sheet.F); }
@@ -820,6 +827,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.dataset.f === 'q') { e.preventDefault(); H['loc-search'](); }
+  if (e.key === 'Enter' && e.target.id === 'tq') { e.preventDefault(); document.querySelector('#tlist .opt:not([hidden])')?.click(); }
   if (e.key === 'Enter' && e.target.dataset.act === 'review') e.target.blur();
 });
 

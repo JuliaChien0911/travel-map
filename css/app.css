@@ -244,3 +244,9 @@ details{margin:10px 0;padding:12px 14px;background:var(--card);border:2px solid 
 .wt{font-size:12px;font-weight:800;color:#fff;background:var(--pink);padding:1px 8px;border-radius:9px;vertical-align:2px;white-space:nowrap}
 #map.mini{height:150px}
 .kinds{padding-top:10px}
+
+/* 找城市 */
+.trip.find{background:var(--yellow);border-color:var(--edge)}
+.search.in{margin:0 0 6px}
+#tlist .opt[hidden]{display:none}
+.search.in input{border:0;margin:0;padding:8px 0;box-shadow:none;background:transparent}
