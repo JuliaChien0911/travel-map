@@ -97,6 +97,7 @@ const CAT = (mood = 'happy') => `<svg class="cat" viewBox="0 0 120 110" aria-hid
   <path d="M6 70 h18 M8 80 l17 -4 M114 70 h-18 M112 80 l-17 -4" stroke="#5a3d2b" stroke-width="2.4" stroke-linecap="round"/>
 </svg>`;
 const PAW = '<svg class="paw" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="5" ry="4.2"/><circle cx="5.5" cy="10" r="2.3"/><circle cx="9.5" cy="5.8" r="2.3"/><circle cx="14.5" cy="5.8" r="2.3"/><circle cx="18.5" cy="10" r="2.3"/></svg>';
+const far = d => d > 2500 ? `${fmtDist(d)}・要搭車` : `${fmtDist(d)}・走 ${walkMin(d)} 分`;
 const greet = () => { const h = new Date().getHours(); return h < 10 ? '早安' : h < 14 ? '午安' : h < 18 ? '下午好' : '晚安'; };
 const meal = () => { const h = new Date().getHours(); return h < 10 ? '早餐' : h < 15 ? '午餐' : h < 17 ? '點心' : h < 22 ? '晚餐' : '宵夜'; };
 function daysTo(s) {
@@ -284,7 +285,7 @@ function thumbOf(p) {
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u.trim() : '';
 function card({ p, d, st, m }) {
   const kinds = p.tags.map(tagOf).filter(x => x && x.group === 'kind'), lt = p.tags.map(tagOf).find(x => x?.group === 'list');
-  const meta = [kinds.map(x => x.label).join('・') || lt?.label, d != null ? `${fmtDist(d)}・走 ${walkMin(d)} 分` : ''].filter(Boolean).join('　');
+  const meta = [kinds.map(x => x.label).join('・') || lt?.label, d != null ? far(d) : ''].filter(Boolean).join('　');
   return `<article class="card ${m.visited ? 'done' : ''}" data-id="${p.id}">
     <div class="crow" data-act="detail">
       ${thumbOf(p)}
@@ -306,7 +307,7 @@ function detailSheet() {
   const d = o && p.lat != null ? dist(o, p) : null;
   return `<div class="dhead">${thumbOf(p)}<div><h2>${esc(p.name)}</h2>
     ${p.nameLocal && p.nameLocal !== p.name ? `<p class="muted">${esc(p.nameLocal)}</p>` : ''}
-    <p class="muted">${esc([kinds.join('・'), d != null ? `${fmtDist(d)}・走路約 ${walkMin(d)} 分` : ''].filter(Boolean).join('　'))}</p></div></div>
+    <p class="muted">${esc([kinds.join('・'), d != null ? far(d) : ''].filter(Boolean).join('　'))}</p></div></div>
   <p class="st big ${st.state}"><i></i>${esc(st.text)}</p>
   <a class="btn pri wide big" href="${navUrl(p)}" target="_blank" rel="noopener">${IC.nav} 帶我去（Google 地圖）</a>
   <div class="two">
@@ -335,7 +336,7 @@ function spinSheet() {
   const t = trip(), st = statusOf(p.hours, nowInTz(t.tz)), o = originPt(), d = o ? dist(o, p) : null;
   return `<div class="spin ${F.rolling ? 'rolling' : ''}">${CAT(F.rolling ? 'happy' : 'wow')}
     <p class="muted">${F.rolling ? '小貓想一下…' : '就決定是你了！'}</p>
-    <div class="pickcard">${thumbOf(p)}<div><h2>${esc(p.name)}</h2><p class="st ${st.state}"><i></i>${esc(st.text)}</p>${d != null ? `<p class="muted">${fmtDist(d)}・走路約 ${walkMin(d)} 分</p>` : ''}</div></div></div>
+    <div class="pickcard">${thumbOf(p)}<div><h2>${esc(p.name)}</h2><p class="st ${st.state}"><i></i>${esc(st.text)}</p>${d != null ? `<p class="muted">${far(d)}</p>` : ''}</div></div></div>
   ${F.rolling ? '' : `<a class="btn pri wide big" href="${navUrl(p)}" target="_blank" rel="noopener">${IC.nav} 就去這間</a>
   <div class="two"><button class="btn big" data-act="spin">🎲 再選一次</button><button class="btn big" data-act="detail" data-pid="${p.id}">看詳細</button></div>`}`;
 }
