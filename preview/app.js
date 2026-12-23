@@ -112,17 +112,16 @@ const CAT = (mood = 'happy') => `<svg class="cat" viewBox="0 0 120 110" aria-hid
 </svg>`;
 const PAW = '<svg class="paw" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="5" ry="4.2"/><circle cx="5.5" cy="10" r="2.3"/><circle cx="9.5" cy="5.8" r="2.3"/><circle cx="14.5" cy="5.8" r="2.3"/><circle cx="18.5" cy="10" r="2.3"/></svg>';
 const far = d => d > 2500 ? `${fmtDist(d)}・要搭車` : `${fmtDist(d)}・走 ${walkMin(d)} 分`;
-// 最上面一張：離你最近的「想去」，沒有想去就給最近有開的
+// 最上面一張：離你最近、現在有開的店
 function bestHtml(o, now) {
   if (!o) return '';
   const t = trip(), ps = S.data.places.filter(p => p.tripId === t.id && p.lat != null).map(p => ({ p, d: dist(o, p), st: statusOf(p.hours, now), m: mark(p) }));
   const isOpen = x => x.st.state === 'open' || x.st.state === 'closing';
   const byD = (a, b) => a.d - b.d;
-  const want = ps.filter(x => x.m.want && !x.m.visited).sort(byD), wantOpen = want.filter(isOpen);
-  const x = wantOpen[0] || want[0] || ps.filter(isOpen).sort(byD)[0]; if (!x) return '';
-  const lab = x.m.want ? (isOpen(x) ? '離你最近、你想去、現在有開' : '離你最近、你想去的') : '離你最近、現在有開';
-  return `<section class="best ${x.m.want ? 'w' : ''}" data-id="${x.p.id}">
-    <p class="bl">${x.m.want ? '❤️' : '🟢'} ${lab}</p>
+  const x = ps.filter(isOpen).sort(byD)[0]; if (!x) return '';
+  const lab = '離你最近、現在有開';
+  return `<section class="best" data-id="${x.p.id}">
+    <p class="bl">🟢 ${lab}</p>
     <div class="bm" data-act="detail">${thumbOf(x.p)}<div><h3>${esc(x.p.name)}</h3><p class="meta">${esc(far(x.d))}</p><span class="st ${x.st.state}"><i></i>${esc(x.st.text)}</span></div></div>
     <a class="go" href="${navUrl(x.p)}" target="_blank" rel="noopener">${IC.nav}<small>導航</small></a>
   </section>`;
@@ -176,7 +175,6 @@ function render() {
   ${tab !== 'home' ? '' : bestHtml(o, now)}
   ${tab === 'fav' ? '' : `
   <div class="quick">
-    <button class="q q-want ${S.visit === 'want' ? 'on' : ''}" data-act="want-only">❤️ 只看想去 <b>${nWant}</b></button>
     <button class="q q-open ${S.openOnly ? 'on' : ''}" data-act="t-open">🟢 只看有開 <b>${nOpen}</b></button>
     <button class="q q-spin" data-act="spin">🐾 幫我挑</button>
   </div>
@@ -316,11 +314,11 @@ const safeUrl = u => /^https?:\/\//i.test(u || '') ? u.trim() : '';
 function card({ p, d, st, m }) {
   const kinds = p.tags.map(tagOf).filter(x => x && x.group === 'kind'), lt = p.tags.map(tagOf).find(x => x?.group === 'list');
   const meta = [kinds.map(x => x.label).join('・') || lt?.label, d != null ? far(d) : ''].filter(Boolean).join('　');
-  return `<article class="card ${m.visited ? 'done' : ''} ${m.want ? 'want' : ''}" data-id="${p.id}">
+  return `<article class="card ${m.visited ? 'done' : ''}" data-id="${p.id}">
     <div class="crow" data-act="detail">
       ${thumbOf(p)}
       <div class="cinfo">
-        <h3>${esc(p.name)}${m.want ? ' <span class="wt">❤ 想去</span>' : ''}${m.visited ? ' <span class="ok">✓ 吃過</span>' : ''}</h3>
+        <h3>${esc(p.name)}${m.visited ? ' <span class="ok">✓ 吃過</span>' : ''}</h3>
         <p class="meta">${esc(meta)}</p>
         <span class="st ${st.state}"><i></i>${esc(st.text)}</span>
       </div>
@@ -340,10 +338,7 @@ function detailSheet() {
     <p class="muted">${esc([kinds.join('・'), d != null ? far(d) : ''].filter(Boolean).join('　'))}</p></div></div>
   <p class="st big ${st.state}"><i></i>${esc(st.text)}</p>
   <a class="btn pri wide big" href="${navUrl(p)}" target="_blank" rel="noopener">${IC.nav} 帶我去（Google 地圖）</a>
-  <div class="two">
-    <button class="btn big ${m.want ? 'on-want' : ''}" data-act="want" data-pid="${p.id}">${m.want ? '❤️ 想去' : '🤍 加到想去'}</button>
-    <button class="btn big ${m.visited ? 'on-done' : ''}" data-act="visit" data-pid="${p.id}">${m.visited ? '✅ 吃過了' : '⬜ 我吃過了'}</button>
-  </div>
+  <button class="btn big wide ${m.visited ? 'on-done' : ''}" data-act="visit" data-pid="${p.id}">${m.visited ? '✅ 吃過了（再按一下取消）' : '⬜ 我吃過了'}</button>
   ${m.visited ? `<input class="rv" data-act="review" data-pid="${p.id}" maxlength="80" placeholder="寫一句心得，例如：鰻魚超香！" value="${esc(m.review)}">` : ''}
   <dl class="info">
     ${p.note ? `<dt>📝 備註</dt><dd>${esc(p.note)}</dd>` : ''}
@@ -364,17 +359,17 @@ function spinSheet() {
   const F = S.sheet.F, p = F.id && placeOf(F.id);
   if (!p) return `<div class="spin">${CAT('wow')}<h2>這裡還沒有店可以選</h2><p class="muted">放寬篩選，或換個城市看看。</p></div><button class="btn wide" data-act="close">關閉</button>`;
   const t = trip(), st = statusOf(p.hours, nowInTz(t.tz)), o = originPt(), d = o ? dist(o, p) : null;
-  const m = mark(p), why = [st.state === 'open' || st.state === 'closing' ? '現在有開' : '', m.want ? '你想去的' : '', F.i === 0 ? '離你近' : `第 ${F.i + 1} 個推薦`].filter(Boolean).join('、');
+  const m = mark(p), why = [st.state === 'open' || st.state === 'closing' ? '現在有開' : '', F.i === 0 ? '離你近' : `第 ${F.i + 1} 個推薦`].filter(Boolean).join('、');
   return `<div class="spin">${CAT('wow')}
     <p class="muted">${esc(why)}，就去這間吧！</p>
     <div class="pickcard">${thumbOf(p)}<div><h2>${esc(p.name)}</h2><p class="st ${st.state}"><i></i>${esc(st.text)}</p>${d != null ? `<p class="muted">${far(d)}</p>` : ''}</div></div></div>
   ${`<a class="btn pri wide big" href="${navUrl(p)}" target="_blank" rel="noopener">${IC.nav} 就去這間</a>
   <div class="two"><button class="btn big" data-act="spin-next">${F.n > 1 ? '換下一間' : '只有這間'}</button><button class="btn big" data-act="detail" data-pid="${p.id}">看詳細</button></div>`}`;
 }
-// 幫我選：現在有開、離你近的優先；想去的店算你「近一點」（距離打六折），按「換一間」就給下一間
+// 幫我挑：現在有開、離你最近的先給，按「換下一間」就給下一個近的
 function ranked() {
   const list = filtered(originPt()); const open = list.filter(x => x.st.state === 'open' || x.st.state === 'closing'), pool = open.length ? open : list;
-  return pool.map(x => ({ id: x.p.id, s: (x.d ?? 0) * (x.m.want ? 0.6 : 1) + (x.m.visited ? 1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.id);
+  return pool.map(x => ({ id: x.p.id, s: x.d ?? 0 })).sort((a, b) => a.s - b.s).map(x => x.id);
 }
 function doSpin(next) {
   const r = ranked(); if (!r.length) return openSheet('spin', {});
@@ -382,26 +377,25 @@ function doSpin(next) {
   openSheet('spin', { id: r[i], i, n: r.length });
 }
 
-const VISIT = { all: '全部', unvisited: '還沒去過', visited: '已去過', want: '❤️ 想去' };
+const VISIT = { all: '全部', unvisited: '還沒吃過', visited: '吃過了' };
 
 // ---------- 我的收藏 ----------
 function favHtml() {
   const all = S.data.places.filter(p => p.lat != null && p.tripId && (S.favAll || p.tripId === S.tripId)).map(p => ({ p, m: mark(p) }));
   const inList = all.filter(x => S.list === 'all' || x.p.tags.includes(S.list));
-  const n = { all: inList.length, visited: inList.filter(x => x.m.visited).length, want: inList.filter(x => x.m.want).length };
-  const rows = inList.filter(x => S.favStat === 'all' || x.m[S.favStat]);
+  const n = { all: inList.length, visited: inList.filter(x => x.m.visited).length, unvisited: inList.filter(x => !x.m.visited).length };
+  const rows = inList.filter(x => S.favStat === 'all' || (S.favStat === 'unvisited' ? !x.m.visited : x.m[S.favStat]));
   const tname = id => S.favAll ? S.data.trips.find(t => t.id === id)?.name || '' : '';
-  rows.sort((a, b) => (b.m.want - a.m.want) || (a.p.tripId === S.tripId ? -1 : 0) - (b.p.tripId === S.tripId ? -1 : 0) || a.p.name.localeCompare(b.p.name, 'zh-Hant'));
+  rows.sort((a, b) => (a.p.tripId === S.tripId ? -1 : 0) - (b.p.tripId === S.tripId ? -1 : 0) || a.p.name.localeCompare(b.p.name, 'zh-Hant'));
   const tile = (k, ic, lb) => `<button class="tile ${S.favStat === k ? 'on' : ''}" data-act="fav-stat" data-v="${k}"><span>${ic}</span><small>${lb}</small><b>${n[k]}</b></button>`;
   return `<div class="fscope"><button class="chip ${S.favAll ? '' : 'on'}" data-act="fav-all" data-v="0">📁 ${esc(trip().name)}</button><button class="chip ${S.favAll ? 'on' : ''}" data-act="fav-all" data-v="1">全部旅程</button></div>
-  <div class="tiles">${tile('all', '⭐', '收藏')}${tile('visited', '✅', '已去過')}${tile('want', '❤️', '想去')}</div>
+  <div class="tiles">${tile('all', '⭐', '全部')}${tile('unvisited', '🍽️', '還沒吃過')}${tile('visited', '✅', '吃過了')}</div>
   <div class="favs">${rows.map(({ p, m }) => {
     const lt = p.tags.map(tagOf).find(t => t?.group === 'list'), kd = p.tags.map(tagOf).filter(t => t?.group === 'kind').map(t => t.label).join('・');
     return `<div class="frow ${m.visited ? 'done' : ''}" data-id="${p.id}">
       ${thumbOf(p)}
       <div class="ftx" data-act="fav-open"><b>${esc(p.name)}</b><small>${esc([kd, tname(p.tripId)].filter(Boolean).join('・'))}</small>
         <span class="badges">${lt ? `<em class="bd ${lt.id}">${esc(lt.label)}</em>` : ''}${m.visited ? '<em class="bd ok">去過</em>' : ''}</span></div>
-      <button class="hbtn" data-act="want" aria-label="想去">${m.want ? '❤️' : '♡'}</button>
     </div>`;
   }).join('') || '<p class="muted pad">這裡還沒有店家。</p>'}</div>`;
 }
