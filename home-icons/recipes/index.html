@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="我的常用食譜本">
+<meta name="theme-color" content="#FFE0B2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>我的常用食譜本</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+         background:#FFE0B2; color:#3a2e2a; font-family:"微軟正黑體","Microsoft JhengHei","PingFang TC",sans-serif; text-align:center; padding:24px; box-sizing:border-box; }
+  img { width:120px; height:120px; border-radius:28px; box-shadow:0 4px 14px rgba(0,0,0,.12); }
+  h1 { font-size:28px; margin:20px 0 8px; }
+  a.btn { display:inline-block; margin-top:18px; padding:16px 32px; font-size:22px; font-weight:bold; color:#fff; background:#d9734e;
+          border-radius:999px; text-decoration:none; }
+  #setup { display:none; margin-top:28px; font-size:19px; line-height:1.7; text-align:left; background:rgba(255,255,255,.7); border-radius:16px; padding:16px 20px; max-width:360px; }
+  #go { font-size:18px; color:#6b5a53; }
+</style>
+</head>
+<body>
+<img src="icon-180.png" alt="">
+<h1>我的常用食譜本</h1>
+<p id="go">正在打開…</p>
+<a class="btn" href="https://claude.ai/artifact/KsytKzhTjrAu9u8mXwWTnu">打開我的常用食譜本</a>
+<div id="setup">
+  <b>加到手機桌面：</b><br>
+  1. 按下面中間的分享鍵（方框加向上箭頭）<br>
+  2. 往下滑，點「加入主畫面」<br>
+  3. 「打開為網頁 App」請關掉，再按「加入」
+</div>
+<script>
+  var target = "https://claude.ai/artifact/KsytKzhTjrAu9u8mXwWTnu";
+  if (/[?&]go=1/.test(location.search)) {
+    location.replace(target);
+  } else {
+    document.getElementById('go').style.display = 'none';
+    document.getElementById('setup').style.display = 'block';
+    history.replaceState(null, '', location.pathname + '?go=1');
+  }
+</script>
+</body>
+</html>
