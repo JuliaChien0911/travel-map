@@ -43,6 +43,13 @@
    "country": "",
    "tz": "Asia/Taipei",
    "anchors": []
+  },
+  {
+   "id": "r6x09xmlw",
+   "name": "東京",
+   "country": "JP",
+   "tz": "Asia/Tokyo",
+   "anchors": []
   }
  ],
  "tags": [
@@ -2970,6 +2977,69 @@
    "note": "現點抹茶飲品店，八坂塔附近，往清水寺路上。IG 推薦原創抹茶拿鐵加白玉 3 顆和抹茶冰淇淋 ¥1,450（單點 ¥800）、抹茶奶昔 ¥1,400、抹茶糰子 ¥400。只有 2 個站立座位，不能預約，可刷卡。Google 地圖寫 10:00-17:00，IG 寫到 17:30，不定休（12/28 查）。",
    "site": "https://www.8108kyoto.com/",
    "srcUrl": "https://www.instagram.com/reel/DgR_sU2z_dU/"
+  },
+  {
+   "id": "3ok4kqtfi",
+   "tripId": "r6x09xmlw",
+   "name": "Smith & Wollensky 銀座（巨大巧克力蛋糕）",
+   "nameLocal": "Smith & Wollensky GINZA",
+   "lat": 35.6702584,
+   "lng": 139.7643725,
+   "address": "東京都中央区銀座5-8-15 12F",
+   "addr": "東京都中央区銀座5-8-15 12F",
+   "tags": [
+    "food",
+    "cafe"
+   ],
+   "hours": [
+    [
+     [
+      "11:00",
+      "23:00"
+     ]
+    ],
+    [
+     [
+      "11:00",
+      "23:00"
+     ]
+    ],
+    [
+     [
+      "11:00",
+      "23:00"
+     ]
+    ],
+    [
+     [
+      "11:00",
+      "23:00"
+     ]
+    ],
+    [
+     [
+      "11:00",
+      "23:00"
+     ]
+    ],
+    [
+     [
+      "11:00",
+      "23:00"
+     ]
+    ],
+    [
+     [
+      "11:00",
+      "23:00"
+     ]
+    ]
+   ],
+   "hoursText": "每天 11:00-23:00",
+   "closed": [],
+   "note": "紐約老牌牛排館，2026 年 5 月開的日本第一家店，電影《穿著 Prada 的惡魔》出現過紐約店。IG 影片主打一塊超過 1 公斤、十層的巨大巧克力蛋糕（GIGANTIC CHOCOLATE CAKE），說九成的人吃不完，建議多人分食。影片沒寫店名，是我從影片內容、店內裝潢和店員綠色制服比對出來的。可在官網或 Google 地圖訂位。Google 地圖寫每天 11:00-23:00（12/28 查）。",
+   "site": "https://www.smithandwollensky.jp/",
+   "srcUrl": "https://www.instagram.com/reel/DhXmNc1qCpf/"
   }
  ]
 }
