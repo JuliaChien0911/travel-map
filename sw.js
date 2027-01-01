@@ -1,4 +1,4 @@
-const VERSION = 'tm-v24';
+const VERSION = 'tm-v25';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/util.js', 'js/hours.js', 'js/store.js', 'js/geocode.js', 'js/help.js',
   'js/vendor/leaflet.js', 'js/vendor/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -13,6 +13,6 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match('data.json')));
     return;
   }
-  e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r; })   // 程式：網路優先，離線備援
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r; })   // 程式：網路優先（每次跟伺服器確認有沒有新版），離線備援
     .catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

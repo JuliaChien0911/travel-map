@@ -68,13 +68,29 @@ function locate(cb) {
   if (!navigator.geolocation) { S.gpsMsg = '此裝置不支援定位'; render(); return; }
   S.gpsMsg = '定位中…'; render();
   navigator.geolocation.getCurrentPosition(pos => {
-    S.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() };
-    S.gpsMsg = ''; if (S.autoTrip) { S.autoTrip = false; autoTrip(); } cb ? cb() : render();
+    S.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() }; S.gpsShown = S.gps; S.gpsShownAt = Date.now();
+    S.gpsMsg = ''; if (S.autoTrip) { S.autoTrip = false; autoTrip(); } cb ? cb() : render(); watchGps();
   }, err => {
     S.gpsMsg = err.code === 1 ? '定位被拒絕：到 iPhone 設定 → 隱私 → 定位服務允許 Safari / 本 App' : '定位失敗，先用飯店算距離';
     render();
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
+
+// 開車、走路時跟著定位：移動超過 100 公尺、且離上次重排至少 20 秒，才重新排遠近
+// （打開面板、正在打字、在大地圖時不重排，免得畫面跳掉；下一次定位更新再補）
+let watchId = null;
+function watchGps() {
+  if (watchId != null || !navigator.geolocation || S.origin?.type !== 'gps' || document.visibilityState !== 'visible') return;
+  watchId = navigator.geolocation.watchPosition(pos => {
+    if (S.origin?.type !== 'gps') return stopGps();
+    S.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() };
+    const moved = !S.gpsShown || dist(S.gpsShown, S.gps) > 100;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+    if (!moved || S.sheet || typing || S.view === 'map' || S.view === 'fav' || Date.now() - (S.gpsShownAt || 0) < 20000) return;
+    S.gpsShown = S.gps; S.gpsShownAt = Date.now(); S.gpsMsg = ''; render();
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
+}
+function stopGps() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; }
 
 // ---------- 主畫面 ----------
 function filtered(o) {
@@ -644,7 +660,7 @@ const H = {
   regps: (el, id, e) => { e.stopPropagation(); locate(); },
   origin: () => openSheet('origin'),
   'origin-gps': () => { S.origin = { type: 'gps' }; saveUi(); closeSheet(); locate(); },
-  'origin-anchor': (el) => { S.origin = { type: 'anchor', id: el.dataset.v }; saveUi(); closeSheet(); render(); },
+  'origin-anchor': (el) => { S.origin = { type: 'anchor', id: el.dataset.v }; stopGps(); saveUi(); closeSheet(); render(); },
   trips: () => openSheet('trips'),
   'trip-pick': (el) => { S.tripId = el.dataset.v; S.list = 'all'; S.kinds.clear(); S.origin = defaultOrigin(); saveUi(); closeSheet(); render(); if (S.origin.type === 'gps') locate(); },
   'toggle-edit': () => { S.edit = !S.edit; editOff = !S.edit; saveUi(); render(); if (S.sheet) renderSheet(); toast(S.edit ? '編輯模式：修改會存到雲端' : '檢視模式'); },
@@ -864,7 +880,10 @@ async function boot() {
   if (S.origin?.type === 'gps') locate();
   pullInbox();
   setInterval(() => { if (!S.sheet && document.visibilityState === 'visible') render(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !S.sheet) { pullInbox(); if (S.origin?.type === 'gps') locate(); else render(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return stopGps();   // 沒在看就不定位，省電
+    if (!S.sheet) { pullInbox(); if (S.origin?.type === 'gps') locate(); else render(); } else watchGps();
+  });
 }
 boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

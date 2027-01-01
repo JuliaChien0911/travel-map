@@ -69,35 +69,55 @@ function ranges(s) {
   return out;
 }
 function expand(a, b) { const l = [a]; let d = a; if (b == null) return l; while (d !== b && l.length < 8) { d = (d + 1) % 7; l.push(d); } return l; }
+// 中文星期可以一次列好幾天：「週一、二」「週三、四、日」「週六、週日」「週一～週五」「禮拜一至五」
+const ZPRE = '(?:星期|週|周|禮拜|礼拜)';
+const ZSEQ = `${ZPRE}\\s*[日天一二三四五六](?:\\s*(?:-|–|—|~|～|〜|至|到|、|\\/|和|及|與)\\s*(?:${ZPRE}\\s*)?[日天一二三四五六](?![0-9]))*`;
+function zhDays(str) {
+  const toks = str.replace(new RegExp(ZPRE, 'g'), '').replace(/\s/g, '').match(/[日天一二三四五六]|[-–—~～〜至到]|[、\/和及與]/g) || [];
+  const out = []; let rng = false;
+  for (const k of toks) {
+    if (k in ZH) {
+      const add = rng && out.length ? expand(out[out.length - 1], ZH[k]) : [ZH[k]];
+      add.forEach(x => { if (!out.includes(x)) out.push(x); }); rng = false;
+    } else rng = /[-–—~～〜至到]/.test(k);
+  }
+  return out;
+}
 function dayRange(line) {
-  let m = line.match(/(?:星期|週|周|禮拜|礼拜)\s*([日天一二三四五六])(?:\s*(?:-|–|—|~|至|到)\s*(?:星期|週|周|禮拜|礼拜)?\s*([日天一二三四五六]))?/);
-  if (m) return expand(ZH[m[1]], m[2] != null ? ZH[m[2]] : null);
+  let m = line.match(new RegExp(ZSEQ));
+  if (m) return zhDays(m[0]);
   m = line.match(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b(?:\s*(?:-|–|—|to)\s*(sun|mon|tue|wed|thu|fri|sat)[a-z]*)?/i);
   if (m) return expand(EN[m[1].toLowerCase()], m[2] ? EN[m[2].toLowerCase()] : null);
   return null;
 }
 const CLOSED = /休|公休|定休|closed/i;
+// 同一行裡「時間＋哪幾天公休」：「11:00-18:00，週一、二公休」→ 時間是其他每天的，週一二公休
+const OFFPART = new RegExp(`(?:公休日?\\s*[:：]?\\s*)?${ZSEQ}\\s*(?:固定)?(?:公休|店休|定休|休息|休)`, 'g');
 
 export function parseHours(text, closedDays = []) {
-  text = (text || '').replace(/[   ]/g, ' ').replace(/：/g, ':').replace(/中午(\s*12:00)?/g, '12:00').replace(/午夜(\s*12:00)?/g, '24:00').trim();
+  text = (text || '').replace(/[   ]/g, ' ').replace(/：/g, ':').replace(/中午(\s*12:00)?/g, '12:00').replace(/午夜(\s*12:00)?/g, '24:00')
+    .replace(/（[^）]*）|\([^)]*\)/g, ' ').trim();   // 括號裡是備註，不拿來算
   if (!text) return null;
-  const w = Array.from({ length: 7 }, () => []);
+  const w = Array.from({ length: 7 }, () => []), set = new Set(), off = new Set(closedDays);
   let labeled = false, cur = null;
   const plain = [];
   // Google 地圖常見：星期一 11:30–14:00 換行 15:00–22:30（第二段沒有星期），或星期與時間分兩行
-  for (const line of text.split(/\n|;|；/)) {
+  for (let line of text.split(/\n|;|；/)) {
+    if (ranges(line.replace(OFFPART, ' ')).length) line = line.replace(OFFPART, m => { zhDays(m).forEach(d => off.add(d)); return ' '; });
     const days = dayRange(line);
     const is24 = /24\s*小時|24\s*hours|open 24/i.test(line);
     const r = is24 ? [['00:00', '24:00']] : ranges(line);
     if (days) {
       labeled = true; cur = days;
-      days.forEach(d => { w[d] = r.slice(); });
+      days.forEach(d => { w[d] = r.slice(); set.add(d); });
     } else if (cur && r.length) cur.forEach(d => { w[d] = w[d].concat(r); });
     else if (!cur) plain.push(line);
   }
-  if (labeled) return w;
   const ptxt = plain.join(' ');
   const r = /24\s*小時|24\s*hours/i.test(ptxt) ? [['00:00', '24:00']] : ranges(ptxt);
-  if (!r.length) return null;
-  return w.map((_, d) => closedDays.includes(d) ? [] : r);
+  if (!labeled && !r.length) return null;
+  // 沒標星期的時間＝其他每天（扣掉公休日）
+  if (r.length) for (let d = 0; d < 7; d++) if (!set.has(d)) w[d] = off.has(d) ? [] : r.slice();
+  for (const d of off) if (!set.has(d)) w[d] = [];
+  return w;
 }
